@@ -72,13 +72,13 @@ class ChatDB:
             print("123", table_name)
             if self.check_exist(table_name):
                 print("table exists")
-                if msg.data is None:
+                if msg.attachments is None:
                     path = ""
                 else:
                     path = f"files\\filenum{counter}.{msg.file_type}"
                     counter += 1
                     with open(path, "wb") as f:
-                        f.write(bytes.fromhex(msg.data))
+                        f.write(bytes.fromhex(msg.attachments))
                 with self.conn:
                     self.cursor.execute(
                     f"INSERT INTO {table_name} VALUES(:date,:from_mail,:msg_text, :to_mail,:path, :type, :scan_report)",
@@ -101,7 +101,7 @@ class ChatDB:
                     m = Message(date, name, msg_text, recipients, None, file_type)
                     if not(path == ''):
                         with open(path, "rb") as f:
-                            m.data = f.read().hex()
+                            m.attachments = f.read().hex()
                     m.scan_report = report
                     msgs.append(m)
         return msgs

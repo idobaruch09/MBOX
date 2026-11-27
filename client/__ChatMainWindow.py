@@ -225,15 +225,15 @@ class MSGWindow(QWidget):
 
         self.message_trace.addWidget(self.msg_block)
         self.message_trace.addWidget(self.copy_block_button)
-        print(message.data)
-        if message.data is not None:
+        print(message.attachments)
+        if message.attachments is not None:
             self.message_trace.addWidget(self.file_block_button)
 
     def copy_mail_text(self):
         pyperclip.copy(self.txt)
 
     def save_file(self):
-        file_explorer.saveFile(self.message.data, self.message.file_type)
+        file_explorer.saveFile(self.message.attachments, self.message.file_type)
 
 
 class NewMessageWindow(QWidget):

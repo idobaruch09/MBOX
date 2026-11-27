@@ -68,7 +68,7 @@ class UsersDB:
         if not(fetched_data == []):
             return False # mail already exists
         with self.conn:
-            self.cursor.execute("INSERT INTO users_info VALUES(:mail,:hashed_token,:auth_mail)",
+            self.cursor.execute("INSERT INTO users_info VALUES(:mail,:hashed_token,:expire)",
                       {'mail': mail, 'hashed_token': hashed_token, 'expire': expire})
             return True
 

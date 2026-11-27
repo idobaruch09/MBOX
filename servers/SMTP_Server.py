@@ -44,6 +44,31 @@ def tls_wrap(context, client_socket):
     secure_client_socket = context.wrap_socket(client_socket, server_side=True)
     return secure_client_socket
 
+def analyze_msg(lines):
+    boundary = ""
+    for i, line in lines:
+        if "boundary=" in line:
+            boundary = line.split("boundary=")[1].strip()
+    if boundary == "":
+        print("no boundary")
+    else:
+        boundaries_index = []
+        parts = []
+        part = []
+        for index, line in enumerate(lines):
+            if boundary in line:
+                parts.append(part)
+                part = []
+                boundaries_index.append(index)
+            part.append(line)
+        return parts
+    return lines
+        
+
+
+def send_msg():
+    pass
+
 def new_msg_handler(client):
     mail_from = ""
     rcpt_to = ""
@@ -63,12 +88,12 @@ def new_msg_handler(client):
             client.sendall("250 Ok".encode())
         if res == "DATA":
             client.sendall("354 End data with .".encode())
-            text = []
+            lines = []
             line = ""
             while not line == ".":
-                text.append(line)
+                lines.append(line)
                 line = client.recv(BUFSIZ).decode()
-            text = "\n".join(text)
+            #text = "\n".join(text)
             client.sendall("250 Ok".encode())
         if res == "QUIT":
             client.sendall("221 Bye".encode())
@@ -99,6 +124,7 @@ def client_handler(person):
                 if tls_on:
                     client.sendall(f"250-AUTH XOAUTH2".encode())
                 client.sendall(f"250-size 20480000".encode())  # 20mb
+                client.sendall(f"250-8BITMIME".encode()) #allows to senf utf-8 chars without encoding(to base64)
                 client.sendall(f"250 STARTTLS".encode())
             elif response == "STARTTLS":
                 client.sendall(f"220 2.0.0 Ready to start TLS".encode())
@@ -116,7 +142,7 @@ def client_handler(person):
 
 
         try:   #at the end
-            #client.close()
+            client.close()
             return
         except Exception as e:
             print(e)
@@ -162,3 +188,7 @@ if __name__ == "__main__":
     ACCEPT_THREAD.start()
     ACCEPT_THREAD.join()
     SERVER.close()
+
+
+
+
