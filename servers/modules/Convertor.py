@@ -1,4 +1,7 @@
 from classes.msg_class import Message
+import random
+
+OPTIONS_CATEGORIES = {"text": ["plain"], "image": ["png","jpeg"], "application": ["pdf","zip"], "video": ["mp4"], "audio": ["mpeg"]}
 
 
 def analyze_msg(lines):
@@ -41,7 +44,6 @@ def analyze_msg(lines):
     return None
 
 def parts_handler(parts, msg):
-    OPTIONS_CATEGORIES = {"text": ["plain"], "image": ["png","jpeg"], "application": ["pdf","zip"], "video": ["mp4"], "audio": ["mpeg"]}
     contents = []
     for part in parts:
         data_part = False
@@ -91,16 +93,21 @@ def parts_handler(parts, msg):
         contents.append(content)
     return transfer(contents, msg)
 
-def transfer(contents, msg): #TODO: inserts each content into a Message content
+def transfer(contents, msg):
     info = msg.get_info()
 
     for content in contents:
         if content["disposition"] == "inline":
             info += "\n"
-            info += content["data"]
+            try:
+                info += content["data"].decode(content["encoding"])
+            except:
+                info += content["data"]
+
         if content["disposition"] == "attachment":
-            msg.add_attachment((content["data"], content["file_name"], content["type"]))
+            msg.add_attachment((content["data"], content["file_name"], content["category"], content["type"], content["encoding"]))
     msg.set_info(info)
+    msg.set_encoding("utf-8")
     return msg
 
 
@@ -109,26 +116,72 @@ def convert_to_msg(lines):
     return msg
 
 def convert_from_msg(msg):
-    pass
+    lines = context_builder(msg)
+    return lines
 
-def seperate_msg(msg):
-    pass
+def context_builder(msg):
+    attachments = msg.get_attachments()
+    headers = extract_headers(msg.get_info())
+    if attachments == []:
+        text = "\n".join(msg.get_info().split("\n")[4:])
+        data = text_builder(text, msg.get_encoding())
+        context = headers + "\n" + data + "\n."
+        #print(context)
+        print(context)
+        return context.split("\n")
+    else:
+        context = headers + "\n"
+        boundary = f"BOUNDARY_{random.randint(1000, 5000)}"
+        content_type =  f"Content-Type: multipart/mixed; boundary=\"{boundary}\""
+        context += content_type + "\n\n"
+
+        #adds the inline
+        text = "\n".join(msg.get_info().split("\n")[4:])
+        context += f"--{boundary}\n" + text_builder(text, msg.get_encoding()) + "\n"
+
+        for attachment in attachments:
+            context += f"--{boundary}\n" + attachment_builder(attachment) + "\n"
+        context += f"--{boundary}--\n" + "."
+        #print(context)
+        return context.split("\n")
+
+
+
+def attachment_builder(attachment):
+    data, file_name, category, type, encoding = attachment
+    content_type = f"Content-Type: {category}/{type}; name=\"{file_name}\""
+    Content_Disposition = f"Content-Disposition: attachment; filename=\"{file_name}\""
+    Content_Transfer_Encoding = f"Content-Transfer-Encoding: {encoding}"
+    context = content_type + "\n" + Content_Disposition + "\n" + Content_Transfer_Encoding + "\n\n" + data
+    return context
+
+
+def text_builder(text, encoding): #only the text, no headers
+    content_type = f"Content-Type: text/plain; charset=\"{encoding}\""
+    text = content_type + "\n" + text
+    return text
+
 
 def extract_headers(info):
     headers = []
     lines = info.split("\n")
     for line in lines[:4]:
         headers.append(line.strip())
+    return "\n".join(headers)
 
 
 
 
 
-#with open("../da.txt", "r") as f:
-    #text = f.readlines()
-    #print(text)
-    #msg = analyze_msg(text)
 
-    #print(msg.show())
-    #print(parts)
-    #print(parts_handler(parts))
+with open("../sa.txt", "r") as f:
+    text = f.readlines()[:-1]
+    print(text)
+    msg = analyze_msg(text)
+    print(msg.show())
+
+    print("\n\n\n")
+    result = convert_from_msg(msg)
+    print("\n".join(result))
+
+

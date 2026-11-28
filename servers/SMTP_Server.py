@@ -7,7 +7,7 @@ import os
 import re
 from modules import TFA
 import time
-from classes.chat_db_class import ChatDB
+from classes.mails_db_class import MailsDB
 from classes.person import Person
 from classes.msg_class import Message
 from classes.users_db_class import UsersDB
@@ -17,6 +17,7 @@ import json
 import secrets
 import datetime
 
+from modules import Convertor
 
 #Token-Based Authentication
 
@@ -44,30 +45,14 @@ def tls_wrap(context, client_socket):
     secure_client_socket = context.wrap_socket(client_socket, server_side=True)
     return secure_client_socket
 
-def analyze_msg(lines):
-    boundary = ""
-    for i, line in lines:
-        if "boundary=" in line:
-            boundary = line.split("boundary=")[1].strip()
-    if boundary == "":
-        print("no boundary")
-    else:
-        boundaries_index = []
-        parts = []
-        part = []
-        for index, line in enumerate(lines):
-            if boundary in line:
-                parts.append(part)
-                part = []
-                boundaries_index.append(index)
-            part.append(line)
-        return parts
-    return lines
+
         
 
 
-def send_msg():
-    pass
+def save_msg(lines):
+    msg = Convertor.convert_to_msg(lines)
+    with lock:
+        mails_db.insert_msg(msg)
 
 def new_msg_handler(client):
     mail_from = ""
@@ -95,12 +80,17 @@ def new_msg_handler(client):
                 line = client.recv(BUFSIZ).decode()
             #text = "\n".join(text)
             client.sendall("250 Ok".encode())
+
+            #thread for saving mail
+            #msg = Message((datetime.datetime.now()).strftime("%Y %b %H:%M"), mail_from, text, rcpt_to)
+            thread = Thread(target=save_msg, args=(lines,))
+            thread.start()
+
         if res == "QUIT":
             client.sendall("221 Bye".encode())
             client.close()
             break
-    if text is str:
-        msg = Message((datetime.datetime.now()).strftime("%Y %b %H:%M"), mail_from, text, rcpt_to)
+
 
 
 def client_handler(person):
@@ -176,8 +166,8 @@ def wait_for_connection():
 
 
 if __name__ == "__main__":
-    global chat_db
-    chat_db = ChatDB()
+    global mails_db
+    mails_db = MailsDB()
     global users_db
     users_db = UsersDB()
     #users_db.insert_new_user("a@mb.com", "123", "idobaruchfamily@gmail.com")

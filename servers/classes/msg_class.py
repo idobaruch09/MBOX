@@ -3,14 +3,14 @@ class Message:
     """ Message class , includes the name(who sent), the text of the message, the time of the message
     , who needs to get the message, the file-data and it's type"""
 
-    def __init__(self, msg_date=None, sender="", info="", to="", attachments=None, subject="", text=""):
-        self.text = text
+    def __init__(self, msg_date=None, sender="", info="", to="", attachments=None, subject="", encoding=None):
+        self.encoding = encoding
         self.msg_date = msg_date
         self.sender = sender
         self.subject = subject
         self.info = info
         self.to = to
-        self.attachments = [] #each parameter is a tuple - (data, file_name, file type)
+        self.attachments = [] #each parameter is a tuple - (data, file_name, category, file_type,encoding)
         if attachments is not None:
             self.attachments.append(attachments)
         self.scan_report = "No report"
@@ -35,8 +35,8 @@ class Message:
         self.attachments.append(data)
     def set_subject(self, subject):
         self.subject = subject
-    def set_text(self, text):
-        self.text = text
+    def set_encoding(self, encoding):
+        self.encoding = encoding
 
     def get_date(self):
         return self.msg_date
@@ -54,8 +54,8 @@ class Message:
         return self.sender
     def get_subject(self):
         return self.subject
-    def get_text(self):
-        return self.text
+    def get_encoding(self):
+        return self.encoding
 
 
     def show(self): #temporary

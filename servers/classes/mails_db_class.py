@@ -1,10 +1,12 @@
 import pickle
 import sqlite3
+from threading import Lock
+lock = Lock()
 from .msg_class import Message
-class ChatDB:
+class MailsDB:
     """ DB class """
     def __init__(self):
-        self.conn = sqlite3.connect('chat.db', check_same_thread=False)
+        self.conn = sqlite3.connect('mails.db', check_same_thread=False)
         self.cursor = self.conn.cursor()
         self.cursor.execute(f"""CREATE TABLE IF NOT EXISTS table_names (
                             table_name TEXT
@@ -51,11 +53,10 @@ class ChatDB:
                                 date TEXT,
                                 from_mail TEXT,
                                 msg_text TEXT,
+                                encoding TEXT,
                                 to_mail TEXT,
-                                path TEXT,
-                                type TEXT,
-                                scan_report TEXT
-                                )""")
+                                attachments TEXT,
+                                )""") # each attachment is: {path,filename,category,type,encoding} each attachment is a new line
         self.insert_name(table_name)
         print("added ", table_name)
         return True
@@ -72,19 +73,37 @@ class ChatDB:
             print("123", table_name)
             if self.check_exist(table_name):
                 print("table exists")
-                if msg.attachments is None:
-                    path = ""
+                if msg.get_attachments() is None:
+                    attachments = ""
                 else:
-                    path = f"files\\filenum{counter}.{msg.file_type}"
-                    counter += 1
-                    with open(path, "wb") as f:
-                        f.write(bytes.fromhex(msg.attachments))
+                    attachments = [] # each attachment is: {path,filename,category,type,encoding} each attachment is a new line
+                    for attachment in msg.get_attachments(): #each parameter is a tuple - (data, file_name, category, file_type,encoding)
+                        data, file_name, category, file_type, encoding = attachment
+                        path = ""
+                        with lock:
+                            path = f"files\\filenum{counter}.{msg.file_type}"
+                            counter += 1
+                            try:
+                                data = data.decode(encoding)
+                            except Exception as e:
+                                print(e)
+                            try:
+                                with open(path, "wb") as f:
+                                    f.write(bytes.fromhex(data))
+                            except Exception as e:
+                                print(e)
+                        attach = f"{path},{file_name},{category},{file_type},{encoding}"
+                        attachments.append(attach)
+                    attachments = "\n".join(attachments)
+
                 with self.conn:
                     self.cursor.execute(
-                    f"INSERT INTO {table_name} VALUES(:date,:from_mail,:msg_text, :to_mail,:path, :type, :scan_report)",
-                        {'date': msg.get_date(), 'from_mail': msg.get_name(), 'msg_text': msg.get_info(),
-                         'to_mail': msg.get_to(), 'path': path, 'type': msg.file_type, 'scan_report': msg.scan_report})
+                    f"INSERT INTO {table_name} VALUES(:date,:from_mail,:msg_text, :encoding, :to_mail,:attachments)",
+                        {'date': msg.get_date(), 'from_mail': msg.get_sender(), 'msg_text': msg.get_info(), 'encoding': msg.get_encoding(),
+                         'to_mail': msg.get_to(), 'attachments': attachments})
 
+    def get_messages(self, mail, mail_numbers):
+        pass
 
     def get_history(self, to):
         print(to)

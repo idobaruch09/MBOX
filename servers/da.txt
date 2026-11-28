@@ -4,7 +4,6 @@ Subject: ESMTP Test with Boundary
 Date: Wed, 18 Nov 2026 14:12:00 +0200
 Content-Type: text/plain; charset="utf-8"
 
-
 Hello Alice,
 This is an email message divided into multiple parts using a boundary.
 Please find the requested file attached.

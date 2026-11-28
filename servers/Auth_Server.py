@@ -7,7 +7,7 @@ from threading import Thread
 import re
 from modules import TFA
 import time
-from classes.chat_db_class import ChatDB
+from classes.mails_db_class import MailsDB
 from classes.person import Person
 from classes.msg_class import Message
 from classes.users_db_class import UsersDB
@@ -172,7 +172,7 @@ def wait_for_connection():
 
 if __name__ == "__main__":
     global chat_db
-    chat_db = ChatDB()
+    chat_db = MailsDB()
     global users_db
     users_db = UsersDB()
     users_db.insert_new_user("a@mb.com", "123", "idobaruchfamily@gmail.com")
